@@ -1,0 +1,693 @@
+!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VocabMaster — Interactive Spanish–English Vocabulary Platform (A1–B2)</title>
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    /* 3D Flip Card Mechanics */
+    .perspective-1000 {
+      perspective: 1000px;
+    }
+    .transform-style-3d {
+      transform-style: preserve-3d;
+      transition: transform 0.55s cubic-bezier(0.23, 1, 0.32, 1);
+    }
+    .backface-hidden {
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
+    .rotate-y-180 {
+      transform: rotateY(180deg);
+    }
+    .is-flipped {
+      transform: rotateY(180deg);
+    }
+
+    /* Smooth custom scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    .dark ::-webkit-scrollbar-thumb {
+      background: #475569;
+    }
+
+    /* Fade-in animation for cards */
+    @keyframes fadeSlideUp {
+      from {
+        opacity: 0;
+        transform: translateY(12px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    .animate-card {
+      animation: fadeSlideUp 0.35s ease forwards;
+    }
+
+    /* Hide scrollbar for horizontal pill scrolling on mobile */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-slate-50 via-indigo-50/40 to-sky-50/50 dark:from-slate-950 dark:via-slate-900 dark:to-indigo-950/30 text-slate-900 dark:text-slate-100 transition-colors duration-300 flex flex-col">
+
+  <!-- HEADER & BRANDING -->
+  <header class="sticky top-0 z-30 backdrop-blur-md bg-white/80 dark:bg-slate-900/80 border-b border-slate-200/80 dark:border-slate-800/80 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        
+        <!-- Logo & Title -->
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-3">
+            <div class="w-11 h-11 rounded-2xl bg-gradient-to-tr from-indigo-600 to-violet-500 flex items-center justify-center text-white shadow-lg shadow-indigo-500/25 text-xl font-bold select-none">
+              VM
+            </div>
+            <div>
+              <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight bg-gradient-to-r from-indigo-600 via-violet-600 to-sky-600 dark:from-indigo-400 dark:via-violet-400 dark:to-sky-400 bg-clip-text text-transparent">
+                VocabMaster
+              </h1>
+              <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-medium">
+                Interactive Spanish–English Vocabulary Platform (A1–B2)
+              </p>
+            </div>
+          </div>
+
+          <!-- Dark/Light Toggle (Mobile position) -->
+          <button
+            id="themeToggleMobile"
+            aria-label="Toggle dark mode"
+            class="md:hidden p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
+          >
+            <span class="theme-icon text-lg">🌙</span>
+          </button>
+        </div>
+
+        <!-- Progress Counters & Desktop Theme Toggle -->
+        <div class="flex items-center gap-3 flex-wrap sm:flex-nowrap">
+          <!-- Session Flipped Counter -->
+          <div class="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-100 dark:border-indigo-900/60 text-xs sm:text-sm font-semibold text-indigo-700 dark:text-indigo-300">
+            <span>🔄</span>
+            <span>Flipped: <strong id="flippedCount">0</strong></span>
+          </div>
+
+          <!-- Learned Progress Counter -->
+          <div class="flex items-center gap-2.5 px-3.5 py-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-100 dark:border-emerald-900/60 text-xs sm:text-sm font-semibold text-emerald-700 dark:text-emerald-300">
+            <span>✅</span>
+            <span>Learned: <strong id="learnedCount">0</strong>/<span id="totalWordsCount">48</span></span>
+            <div class="hidden sm:block w-16 h-2 bg-emerald-200/70 dark:bg-emerald-900 rounded-full overflow-hidden">
+              <div id="progressBar" class="h-full bg-emerald-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <!-- Dark/Light Toggle (Desktop) -->
+          <button
+            id="themeToggleDesktop"
+            aria-label="Toggle dark mode"
+            class="hidden md:flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-sm font-medium transition-colors"
+          >
+            <span class="theme-icon">🌙</span>
+            <span class="theme-label">Dark</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+
+    <!-- LEVEL TABS (4 Separate Level Pages/Tabs) -->
+    <section aria-label="CEFR Level Selection" class="space-y-4">
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <button data-level="A1" class="level-tab active-tab p-3.5 rounded-2xl text-left transition-all duration-200 border">
+          <div class="flex items-center justify-between">
+            <span class="text-base sm:text-lg font-bold">A1</span>
+            <span class="text-xs px-2 py-0.5 rounded-full font-semibold level-badge">Beginner</span>
+          </div>
+          <p class="text-xs mt-1 opacity-80 truncate">Everyday basics & greetings</p>
+        </button>
+
+        <button data-level="A2" class="level-tab p-3.5 rounded-2xl text-left transition-all duration-200 border">
+          <div class="flex items-center justify-between">
+            <span class="text-base sm:text-lg font-bold">A2</span>
+            <span class="text-xs px-2 py-0.5 rounded-full font-semibold level-badge">Elementary</span>
+          </div>
+          <p class="text-xs mt-1 opacity-80 truncate">Travel, shopping & routines</p>
+        </button>
+
+        <button data-level="B1" class="level-tab p-3.5 rounded-2xl text-left transition-all duration-200 border">
+          <div class="flex items-center justify-between">
+            <span class="text-base sm:text-lg font-bold">B1</span>
+            <span class="text-xs px-2 py-0.5 rounded-full font-semibold level-badge">Intermediate</span>
+          </div>
+          <p class="text-xs mt-1 opacity-80 truncate">Work, culture & experiences</p>
+        </button>
+
+        <button data-level="B2" class="level-tab p-3.5 rounded-2xl text-left transition-all duration-200 border">
+          <div class="flex items-center justify-between">
+            <span class="text-base sm:text-lg font-bold">B2</span>
+            <span class="text-xs px-2 py-0.5 rounded-full font-semibold level-badge">Upper Int.</span>
+          </div>
+          <p class="text-xs mt-1 opacity-80 truncate">Strategy, tech & abstract ideas</p>
+        </button>
+      </div>
+
+      <!-- Active Level Info Banner -->
+      <div id="levelBanner" class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+        <div class="flex items-center gap-3">
+          <span id="levelBannerBadge" class="px-3 py-1 rounded-xl bg-indigo-100 dark:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 text-sm font-bold">A1 • Beginner</span>
+          <p id="levelBannerDesc" class="text-sm text-slate-600 dark:text-slate-300">
+            Core vocabulary for everyday life, family, food, and simple conversations.
+          </p>
+        </div>
+        <button id="flipAllBtn" class="self-start sm:self-auto px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 text-slate-700 dark:text-slate-200 hover:text-indigo-600 dark:hover:text-indigo-400 border border-slate-200 dark:border-slate-700 transition-colors">
+          🔄 Flip All Cards
+        </button>
+      </div>
+    </section>
+
+    <!-- CATEGORY FILTERING & SEARCH -->
+    <section aria-label="Filters and Search" class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <!-- Category Pills -->
+      <div id="categoryContainer" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+        <!-- Populated dynamically via JS -->
+      </div>
+
+      <!-- Search Input -->
+      <div class="relative w-full lg:w-72 shrink-0">
+        <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm pointer-events-none">🔍</span>
+        <input
+          id="searchInput"
+          type="text"
+          placeholder="Search Spanish or English..."
+          class="w-full pl-10 pr-9 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-500 transition-all shadow-sm"
+        />
+        <button
+          id="clearSearchBtn"
+          aria-label="Clear search"
+          class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-xs font-bold"
+        >
+          ✕
+        </button>
+      </div>
+    </section>
+
+    <!-- VOCABULARY GRID -->
+    <section aria-label="Vocabulary Flashcards">
+      <div id="cardsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+        <!-- Cards rendered dynamically via JavaScript -->
+      </div>
+
+      <!-- Empty State -->
+      <div id="emptyState" class="hidden text-center py-16 px-4 rounded-3xl bg-white/60 dark:bg-slate-900/60 border border-dashed border-slate-300 dark:border-slate-700">
+        <div class="text-5xl mb-3">🕵️‍♀️</div>
+        <h3 class="text-lg font-bold text-slate-800 dark:text-slate-100">No words found</h3>
+        <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Try changing the category filter or clearing your search query.</p>
+        <button id="resetFiltersBtn" class="mt-4 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition-colors">
+          Reset Filters
+        </button>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="mt-12 border-t border-slate-200/80 dark:border-slate-800/80 bg-white/60 dark:bg-slate-900/60 backdrop-blur-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+      <p class="font-medium">
+        <span class="font-bold text-slate-700 dark:text-slate-200">VocabMaster</span> — Built with HTML5, CSS3 &amp; JavaScript (ES6+)
+      </p>
+      <p class="flex items-center gap-2">
+        <span>🔊 Web Speech API Enabled</span>
+        <span>•</span>
+        <span>GitHub Pages Ready</span>
+      </p>
+    </div>
+  </footer>
+
+  <!-- APPLICATION SCRIPT -->
+  <script>
+    /**
+     * Curated Vocabulary Dataset (48 words across A1, A2, B1, B2)
+     */
+    const vocabularyData = {
+      A1: [
+        { id: 'a1-1', es: 'Manzana', en: 'Apple', icon: '🍎', category: 'Food & Drink', exEs: 'Como una manzana roja cada día.', exEn: 'I eat a red apple every day.' },
+        { id: 'a1-2', es: 'Casa', en: 'House', icon: '🏠', category: 'Daily Life', exEs: 'Mi casa es pequeña pero luminosa.', exEn: 'My house is small but bright.' },
+        { id: 'a1-3', es: 'Agua', en: 'Water', icon: '💧', category: 'Food & Drink', exEs: 'Por favor, un vaso de agua fría.', exEn: 'Please, a glass of cold water.' },
+        { id: 'a1-4', es: 'Libro', en: 'Book', icon: '📚', category: 'Work & Study', exEs: 'Leo un libro interesante por la noche.', exEn: 'I read an interesting book at night.' },
+        { id: 'a1-5', es: 'Amigo', en: 'Friend', icon: '🧑‍🤝‍🧑', category: 'Daily Life', exEs: 'Carlos es mi mejor amigo.', exEn: 'Carlos is my best friend.' },
+        { id: 'a1-6', es: 'Sol', en: 'Sun', icon: '☀️', category: 'Travel & Places', exEs: 'El sol brilla mucho hoy.', exEn: 'The sun is shining brightly today.' },
+        { id: 'a1-7', es: 'Perro', en: 'Dog', icon: '🐶', category: 'Daily Life', exEs: 'El perro juega en el parque.', exEn: 'The dog plays in the park.' },
+        { id: 'a1-8', es: 'Café', en: 'Coffee', icon: '☕', category: 'Food & Drink', exEs: 'Tomo un café con leche por la mañana.', exEn: 'I drink a coffee with milk in the morning.' },
+        { id: 'a1-9', es: 'Feliz', en: 'Happy', icon: '😊', category: 'Emotions & Concepts', exEs: 'Estoy muy feliz de verte.', exEn: 'I am very happy to see you.' },
+        { id: 'a1-10', es: 'Tren', en: 'Train', icon: '🚆', category: 'Travel & Places', exEs: 'El tren sale a las ocho en punto.', exEn: 'The train leaves at eight o’clock.' },
+        { id: 'a1-11', es: 'Escuela', en: 'School', icon: '🏫', category: 'Work & Study', exEs: 'Los niños caminan a la escuela.', exEn: 'The children walk to school.' },
+        { id: 'a1-12', es: 'Reloj', en: 'Watch / Clock', icon: '⌚', category: 'Daily Life', exEs: 'Mi reloj nuevo es muy preciso.', exEn: 'My new watch is very accurate.' }
+      ],
+      A2: [
+        { id: 'a2-1', es: 'Maleta', en: 'Suitcase', icon: '🧳', category: 'Travel & Places', exEs: 'Ya preparé la maleta para el viaje.', exEn: 'I already packed my suitcase for the trip.' },
+        { id: 'a2-2', es: 'Receta', en: 'Recipe', icon: '📝', category: 'Food & Drink', exEs: 'Esta receta de paella es fácil.', exEn: 'This paella recipe is easy.' },
+        { id: 'a2-3', es: 'Aeropuerto', en: 'Airport', icon: '✈️', category: 'Travel & Places', exEs: 'Llegamos al aeropuerto dos horas antes.', exEn: 'We arrived at the airport two hours early.' },
+        { id: 'a2-4', es: 'Paraguas', en: 'Umbrella', icon: '☂️', category: 'Daily Life', exEs: 'Lleva un paraguas porque va a llover.', exEn: 'Take an umbrella because it is going to rain.' },
+        { id: 'a2-5', es: 'Puente', en: 'Bridge', icon: '🌉', category: 'Travel & Places', exEs: 'El puente cruza todo el río.', exEn: 'The bridge crosses the entire river.' },
+        { id: 'a2-6', es: 'Oficina', en: 'Office', icon: '🏢', category: 'Work & Study', exEs: 'Trabajo en una oficina en el centro.', exEn: 'I work in an office downtown.' },
+        { id: 'a2-7', es: 'Mercado', en: 'Market', icon: '🛒', category: 'Food & Drink', exEs: 'Compro frutas frescas en el mercado.', exEn: 'I buy fresh fruit at the market.' },
+        { id: 'a2-8', es: 'Guitarra', en: 'Guitar', icon: '🎸', category: 'Daily Life', exEs: 'Toca la guitarra muy bien.', exEn: 'She plays the guitar very well.' },
+        { id: 'a2-9', es: 'Paisaje', en: 'Landscape', icon: '🏞️', category: 'Travel & Places', exEs: 'El paisaje desde la montaña es increíble.', exEn: 'The landscape from the mountain is incredible.' },
+        { id: 'a2-10', es: 'Desayuno', en: 'Breakfast', icon: '🥐', category: 'Food & Drink', exEs: 'El desayuno es la comida más importante.', exEn: 'Breakfast is the most important meal.' },
+        { id: 'a2-11', es: 'Biblioteca', en: 'Library', icon: '🏛️', category: 'Work & Study', exEs: 'Estudio en silencio en la biblioteca.', exEn: 'I study quietly in the library.' },
+        { id: 'a2-12', es: 'Regalo', en: 'Gift', icon: '🎁', category: 'Emotions & Concepts', exEs: 'Gracias por este regalo tan bonito.', exEn: 'Thank you for this lovely gift.' }
+      ],
+      B1: [
+        { id: 'b1-1', es: 'Entrevista', en: 'Interview', icon: '🎤', category: 'Work & Study', exEs: 'Tengo una entrevista de trabajo mañana.', exEn: 'I have a job interview tomorrow.' },
+        { id: 'b1-2', es: 'Presupuesto', en: 'Budget', icon: '💰', category: 'Work & Study', exEs: 'Necesitamos revisar el presupuesto mensual.', exEn: 'We need to review the monthly budget.' },
+        { id: 'b1-3', es: 'Costumbre', en: 'Custom / Habit', icon: '🌍', category: 'Travel & Places', exEs: 'Cenar tarde es una costumbre en España.', exEn: 'Eating dinner late is a custom in Spain.' },
+        { id: 'b1-4', es: 'Desafío', en: 'Challenge', icon: '⛰️', category: 'Emotions & Concepts', exEs: 'Aprender un idioma es un gran desafío.', exEn: 'Learning a language is a great challenge.' },
+        { id: 'b1-5', es: 'Reciclaje', en: 'Recycling', icon: '♻️', category: 'Daily Life', exEs: 'El reciclaje ayuda a proteger el planeta.', exEn: 'Recycling helps protect the planet.' },
+        { id: 'b1-6', es: 'Experiencia', en: 'Experience', icon: '🧭', category: 'Travel & Places', exEs: 'Vivir en el extranjero fue una gran experiencia.', exEn: 'Living abroad was a great experience.' },
+        { id: 'b1-7', es: 'Herramienta', en: 'Tool', icon: '🛠️', category: 'Work & Study', exEs: 'Esta herramienta facilita mucho el diseño.', exEn: 'This tool makes designing much easier.' },
+        { id: 'b1-8', es: 'Acuerdo', en: 'Agreement', icon: '🤝', category: 'Work & Study', exEs: 'Llegamos a un acuerdo justo.', exEn: 'We reached a fair agreement.' },
+        { id: 'b1-9', es: 'Aprendizaje', en: 'Learning', icon: '🧠', category: 'Work & Study', exEs: 'El aprendizaje continuo es clave en tecnología.', exEn: 'Continuous learning is key in technology.' },
+        { id: 'b1-10', es: 'Creatividad', en: 'Creativity', icon: '🎨', category: 'Emotions & Concepts', exEs: 'El proyecto requiere mucha creatividad.', exEn: 'The project requires a lot of creativity.' },
+        { id: 'b1-11', es: 'Aventura', en: 'Adventure', icon: '🗺️', category: 'Travel & Places', exEs: 'Cada viaje es una nueva aventura.', exEn: 'Every trip is a new adventure.' },
+        { id: 'b1-12', es: 'Confianza', en: 'Trust / Confidence', icon: '🛡️', category: 'Emotions & Concepts', exEs: 'La confianza se construye con el tiempo.', exEn: 'Trust is built over time.' }
+      ],
+      B2: [
+        { id: 'b2-1', es: 'Sostenibilidad', en: 'Sustainability', icon: '🌱', category: 'Emotions & Concepts', exEs: 'La sostenibilidad guía nuestras decisiones.', exEn: 'Sustainability guides our decisions.' },
+        { id: 'b2-2', es: 'Perspectiva', en: 'Perspective', icon: '🔭', category: 'Emotions & Concepts', exEs: 'Escuchar a otros amplía tu perspectiva.', exEn: 'Listening to others broadens your perspective.' },
+        { id: 'b2-3', es: 'Estrategia', en: 'Strategy', icon: '♟️', category: 'Work & Study', exEs: 'Diseñamos una estrategia digital clara.', exEn: 'We designed a clear digital strategy.' },
+        { id: 'b2-4', es: 'Autonomía', en: 'Autonomy', icon: '🚀', category: 'Work & Study', exEs: 'El equipo trabaja con gran autonomía.', exEn: 'The team works with great autonomy.' },
+        { id: 'b2-5', es: 'Innovación', en: 'Innovation', icon: '💡', category: 'Work & Study', exEs: 'La innovación impulsa el crecimiento web.', exEn: 'Innovation drives web growth.' },
+        { id: 'b2-6', es: 'Negociación', en: 'Negotiation', icon: '⚖️', category: 'Work & Study', exEs: 'La negociación terminó con éxito.', exEn: 'The negotiation ended successfully.' },
+        { id: 'b2-7', es: 'Resiliencia', en: 'Resilience', icon: '💎', category: 'Emotions & Concepts', exEs: 'Su resiliencia ante los cambios es admirable.', exEn: 'Her resilience in the face of change is admirable.' },
+        { id: 'b2-8', es: 'Tendencia', en: 'Trend', icon: '📈', category: 'Daily Life', exEs: 'El diseño minimalista es una tendencia actual.', exEn: 'Minimalist design is a current trend.' },
+        { id: 'b2-9', es: 'Eficiencia', en: 'Efficiency', icon: '⚡', category: 'Work & Study', exEs: 'Mejoramos la eficiencia del código.', exEn: 'We improved the efficiency of the code.' },
+        { id: 'b2-10', es: 'Colaboración', en: 'Collaboration', icon: '🤲', category: 'Work & Study', exEs: 'La colaboración remota es muy efectiva.', exEn: 'Remote collaboration is very effective.' },
+        { id: 'b2-11', es: 'Impacto', en: 'Impact', icon: '🌊', category: 'Emotions & Concepts', exEs: 'La aplicación tuvo un gran impacto social.', exEn: 'The app had a huge social impact.' },
+        { id: 'b2-12', es: 'Propósito', en: 'Purpose', icon: '🎯', category: 'Emotions & Concepts', exEs: 'Todo diseño debe tener un propósito claro.', exEn: 'Every design should have a clear purpose.' }
+      ]
+    };
+
+    const levelMeta = {
+      A1: { badge: 'A1 • Beginner', desc: 'Core vocabulary for everyday life, family, food, and simple conversations.' },
+      A2: { badge: 'A2 • Elementary', desc: 'Practical words for travel, routines, shopping, and describing surroundings.' },
+      B1: { badge: 'B1 • Intermediate', desc: 'Expressive terms for work, interviews, culture, and personal experiences.' },
+      B2: { badge: 'B2 • Upper Intermediate', desc: 'Abstract and professional vocabulary for strategy, innovation, and discussions.' }
+    };
+
+    const categories = ['All', 'Daily Life', 'Food & Drink', 'Travel & Places', 'Work & Study', 'Emotions & Concepts'];
+
+    // Application State
+    let state = {
+      activeLevel: 'A1',
+      activeCategory: 'All',
+      searchQuery: '',
+      flippedIds: new Set(),
+      sessionFlippedCount: 0,
+      learnedIds: new Set(JSON.parse(localStorage.getItem('vocabmaster_learned') || '[]')),
+      isAllFlipped: false
+    };
+
+    // DOM Elements
+    const cardsGrid = document.getElementById('cardsGrid');
+    const emptyState = document.getElementById('emptyState');
+    const categoryContainer = document.getElementById('categoryContainer');
+    const searchInput = document.getElementById('searchInput');
+    const clearSearchBtn = document.getElementById('clearSearchBtn');
+    const resetFiltersBtn = document.getElementById('resetFiltersBtn');
+    const flipAllBtn = document.getElementById('flipAllBtn');
+    const flippedCountEl = document.getElementById('flippedCount');
+    const learnedCountEl = document.getElementById('learnedCount');
+    const totalWordsCountEl = document.getElementById('totalWordsCount');
+    const progressBarEl = document.getElementById('progressBar');
+    const levelBannerBadge = document.getElementById('levelBannerBadge');
+    const levelBannerDesc = document.getElementById('levelBannerDesc');
+    const levelTabs = document.querySelectorAll('.level-tab');
+
+    // Theme Handling
+    function initTheme() {
+      const savedTheme = localStorage.getItem('vocabmaster_theme');
+      const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+      const isDark = savedTheme === 'dark' || (!savedTheme && prefersDark);
+      applyTheme(isDark);
+    }
+
+    function applyTheme(isDark) {
+      document.documentElement.classList.toggle('dark', isDark);
+      document.querySelectorAll('.theme-icon').forEach(el => el.textContent = isDark ? '☀️' : '🌙');
+      document.querySelectorAll('.theme-label').forEach(el => el.textContent = isDark ? 'Light' : 'Dark');
+      localStorage.setItem('vocabmaster_theme', isDark ? 'dark' : 'light');
+    }
+
+    function toggleTheme() {
+      const isDark = document.documentElement.classList.contains('dark');
+      applyTheme(!isDark);
+    }
+
+    document.getElementById('themeToggleMobile').addEventListener('click', toggleTheme);
+    document.getElementById('themeToggleDesktop').addEventListener('click', toggleTheme);
+
+    // Speech Synthesis (Web Speech API)
+    function speakWord(text, lang, event) {
+      if (event) event.stopPropagation();
+      if (!('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = lang;
+      utterance.rate = 0.92;
+      window.speechSynthesis.speak(utterance);
+    }
+
+    // Update Counters
+    function updateCounters() {
+      const total = Object.values(vocabularyData).reduce((sum, list) => sum + list.length, 0);
+      totalWordsCountEl.textContent = total;
+      learnedCountEl.textContent = state.learnedIds.size;
+      flippedCountEl.textContent = state.sessionFlippedCount;
+      const pct = total > 0 ? Math.round((state.learnedIds.size / total) * 100) : 0;
+      progressBarEl.style.width = `${pct}%`;
+    }
+
+    // Toggle Learned Status
+    function toggleLearned(id, event) {
+      if (event) event.stopPropagation();
+      if (state.learnedIds.has(id)) {
+        state.learnedIds.delete(id);
+      } else {
+        state.learnedIds.add(id);
+      }
+      localStorage.setItem('vocabmaster_learned', JSON.stringify(Array.from(state.learnedIds)));
+      updateCounters();
+      renderCards();
+    }
+
+    // Render Category Pills
+    function renderCategories() {
+      categoryContainer.innerHTML = '';
+      categories.forEach(cat => {
+        const isActive = state.activeCategory === cat;
+        const btn = document.createElement('button');
+        btn.textContent = cat;
+        btn.className = `shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 border ${
+          isActive
+            ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm shadow-indigo-500/20'
+            : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-indigo-300 dark:hover:border-indigo-700'
+        }`;
+        btn.addEventListener('click', () => {
+          state.activeCategory = cat;
+          renderCategories();
+          renderCards();
+        });
+        categoryContainer.appendChild(btn);
+      });
+    }
+
+    // Update Active Level Tab Styles
+    function updateLevelTabs() {
+      levelTabs.forEach(tab => {
+        const lvl = tab.dataset.level;
+        const badge = tab.querySelector('.level-badge');
+        if (lvl === state.activeLevel) {
+          tab.className = 'level-tab p-3.5 rounded-2xl text-left transition-all duration-200 border bg-gradient-to-br from-indigo-600 to-violet-600 text-white border-indigo-500 shadow-lg shadow-indigo-500/20';
+          badge.className = 'text-xs px-2 py-0.5 rounded-full font-semibold level-badge bg-white/20 text-white';
+        } else {
+          tab.className = 'level-tab p-3.5 rounded-2xl text-left transition-all duration-200 border bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 border-slate-200/80 dark:border-slate-800 hover:border-indigo-300 dark:hover:border-indigo-700 shadow-sm';
+          badge.className = 'text-xs px-2 py-0.5 rounded-full font-semibold level-badge bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300';
+        }
+      });
+
+      const meta = levelMeta[state.activeLevel];
+      levelBannerBadge.textContent = meta.badge;
+      levelBannerDesc.textContent = meta.desc;
+    }
+
+    // Render Flashcards
+    function renderCards() {
+      const words = vocabularyData[state.activeLevel] || [];
+      const query = state.searchQuery.trim().toLowerCase();
+
+      const filtered = words.filter(word => {
+        const matchesCat = state.activeCategory === 'All' || word.category === state.activeCategory;
+        const matchesSearch = !query || word.es.toLowerCase().includes(query) || word.en.toLowerCase().includes(query);
+        return matchesCat && matchesSearch;
+      });
+
+      cardsGrid.innerHTML = '';
+
+      if (filtered.length === 0) {
+        emptyState.classList.remove('hidden');
+        return;
+      }
+      emptyState.classList.add('hidden');
+
+      filtered.forEach((word, index) => {
+        const isFlipped = state.flippedIds.has(word.id);
+        const isLearned = state.learnedIds.has(word.id);
+
+        const cardWrapper = document.createElement('div');
+        cardWrapper.className = 'perspective-1000 h-72 cursor-pointer animate-card select-none';
+        cardWrapper.style.animationDelay = `${Math.min(index * 35, 300)}ms`;
+
+        cardWrapper.innerHTML = `
+          <div class="card-inner relative w-full h-full transform-style-3d ${isFlipped ? 'is-flipped' : ''}">
+            
+            <!-- FRONT SIDE (Spanish) -->
+            <div class="backface-hidden absolute inset-0 rounded-3xl p-5 flex flex-col justify-between bg-white dark:bg-slate-900 border-2 ${isLearned ? 'border-emerald-400 dark:border-emerald-600' : 'border-slate-200/80 dark:border-slate-800'} shadow-md hover:shadow-xl transition-shadow">
+              <div class="flex items-start justify-between gap-2">
+                <span class="px-2.5 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-950/70 text-indigo-600 dark:text-indigo-300 text-[11px] font-semibold">
+                  ${word.category}
+                </span>
+                <button
+                  type="button"
+                  title="${isLearned ? 'Learned' : 'Mark as learned'}"
+                  class="learn-btn w-8 h-8 rounded-full flex items-center justify-center border transition-all ${
+                    isLearned
+                      ? 'bg-emerald-500 border-emerald-500 text-white shadow-sm'
+                      : 'bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-400 hover:border-emerald-400 hover:text-emerald-500'
+                  }"
+                >
+                  ✓
+                </button>
+              </div>
+
+              <div class="flex flex-col items-center text-center my-auto">
+                <div class="w-20 h-20 rounded-2xl bg-gradient-to-br from-indigo-50 to-sky-50 dark:from-slate-800 dark:to-indigo-950/50 flex items-center justify-center text-4xl shadow-inner mb-3">
+                  ${word.icon}
+                </div>
+                <h3 class="text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+                  ${word.es}
+                </h3>
+                <span class="text-[11px] font-semibold uppercase tracking-wider text-indigo-500 dark:text-indigo-400 mt-1">
+                  Spanish
+                </span>
+              </div>
+
+              <div class="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-slate-800">
+                <button
+                  type="button"
+                  class="speak-es-btn px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 text-slate-700 dark:text-slate-200 text-xs font-semibold transition-colors"
+                >
+                  🔊 ES
+                </button>
+                <span class="text-[11px] text-slate-400 dark:text-slate-500 font-medium">
+                  Tap to reveal English →
+                </span>
+              </div>
+            </div>
+
+            <!-- BACK SIDE (English + Example) -->
+            <div class="backface-hidden rotate-y-180 absolute inset-0 rounded-3xl p-5 flex flex-col justify-between bg-gradient-to-br from-indigo-600 to-violet-700 text-white border-2 border-indigo-400/50 shadow-xl">
+              <div class="flex items-start justify-between gap-2">
+                <span class="px-2.5 py-1 rounded-lg bg-white/15 text-white text-[11px] font-semibold backdrop-blur-sm">
+                  ${state.activeLevel} • English
+                </span>
+                <button
+                  type="button"
+                  title="${isLearned ? 'Learned' : 'Mark as learned'}"
+                  class="learn-btn w-8 h-8 rounded-full flex items-center justify-center border transition-all ${
+                    isLearned
+                      ? 'bg-emerald-400 border-emerald-300 text-slate-900 font-bold shadow-sm'
+                      : 'bg-white/15 border-white/30 text-white hover:bg-white/25'
+                  }"
+                >
+                  ✓
+                </button>
+              </div>
+
+              <div class="text-center my-auto space-y-1.5">
+                <h3 class="text-2xl font-extrabold tracking-tight">
+                  ${word.en}
+                </h3>
+                <p class="text-sm text-indigo-100 font-medium">
+                  ${word.icon} ${word.es}
+                </p>
+                <div class="mt-3 p-2.5 rounded-xl bg-white/10 backdrop-blur-sm text-left space-y-1">
+                  <p class="text-xs leading-snug font-medium text-white">“${word.exEs}”</p>
+                  <p class="text-[11px] leading-snug text-indigo-100 italic">${word.exEn}</p>
+                </div>
+              </div>
+
+              <div class="flex items-center justify-between pt-2 border-t border-white/15">
+                <div class="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    class="speak-es-btn px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs font-semibold transition-colors"
+                  >
+                    🔊 ES
+                  </button>
+                  <button
+                    type="button"
+                    class="speak-en-btn px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs font-semibold transition-colors"
+                  >
+                    🔊 EN
+                  </button>
+                </div>
+                <span class="text-[11px] text-indigo-100 font-medium">
+                  ← Tap to flip back
+                </span>
+              </div>
+            </div>
+
+          </div>
+        `;
+
+        // Card flip click handler
+        cardWrapper.addEventListener('click', () => {
+          const inner = cardWrapper.querySelector('.card-inner');
+          const willFlip = !state.flippedIds.has(word.id);
+          if (willFlip) {
+            state.flippedIds.add(word.id);
+            state.sessionFlippedCount++;
+            inner.classList.add('is-flipped');
+          } else {
+            state.flippedIds.delete(word.id);
+            inner.classList.remove('is-flipped');
+          }
+          updateCounters();
+        });
+
+        // Stop propagation on buttons inside card
+        cardWrapper.querySelectorAll('.learn-btn').forEach(btn => {
+          btn.addEventListener('click', e => toggleLearned(word.id, e));
+        });
+        cardWrapper.querySelectorAll('.speak-es-btn').forEach(btn => {
+          btn.addEventListener('click', e => speakWord(word.es, 'es-ES', e));
+        });
+        cardWrapper.querySelectorAll('.speak-en-btn').forEach(btn => {
+          btn.addEventListener('click', e => speakWord(word.en, 'en-US', e));
+        });
+
+        cardsGrid.appendChild(cardWrapper);
+      });
+    }
+
+    // Event Listeners: Level Tabs
+    levelTabs.forEach(tab => {
+      tab.addEventListener('click', () => {
+        state.activeLevel = tab.dataset.level;
+        state.isAllFlipped = false;
+        flipAllBtn.textContent = '🔄 Flip All Cards';
+        updateLevelTabs();
+        renderCards();
+      });
+    });
+
+    // Event Listener: Flip All Visible Cards
+    flipAllBtn.addEventListener('click', () => {
+      const words = vocabularyData[state.activeLevel] || [];
+      state.isAllFlipped = !state.isAllFlipped;
+      if (state.isAllFlipped) {
+        words.forEach(w => {
+          if (!state.flippedIds.has(w.id)) {
+            state.flippedIds.add(w.id);
+            state.sessionFlippedCount++;
+          }
+        });
+        flipAllBtn.textContent = '↩️ Reset Flips';
+      } else {
+        words.forEach(w => state.flippedIds.delete(w.id));
+        flipAllBtn.textContent = '🔄 Flip All Cards';
+      }
+      updateCounters();
+      renderCards();
+    });
+
+    // Event Listener: Search
+    searchInput.addEventListener('input', e => {
+      state.searchQuery = e.target.value;
+      clearSearchBtn.classList.toggle('hidden', !state.searchQuery);
+      renderCards();
+    });
+
+    clearSearchBtn.addEventListener('click', () => {
+      state.searchQuery = '';
+      searchInput.value = '';
+      clearSearchBtn.classList.add('hidden');
+      renderCards();
+    });
+
+    resetFiltersBtn.addEventListener('click', () => {
+      state.activeCategory = 'All';
+      state.searchQuery = '';
+      searchInput.value = '';
+      clearSearchBtn.classList.add('hidden');
+      renderCategories();
+      renderCards();
+    });
+
+    // Initialize App
+    initTheme();
+    updateCounters();
+    updateLevelTabs();
+    renderCategories();
+    renderCards();
+  </script>
+</body>
+</html>
